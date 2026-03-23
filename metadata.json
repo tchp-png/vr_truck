@@ -1,0 +1,5 @@
+{
+  "name": "VR Truck Simulator - Quest 3",
+  "description": "Une simulation immersive de conduite en forêt pour Meta Quest 3 utilisant A-Frame.",
+  "requestFramePermissions": []
+}

@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VR Truck Simulator - Quest 3</title>
+    <!-- Framework A-Frame (Dernière version stable) -->
+    <script src="https://aframe.io/releases/1.6.0/aframe.min.js"></script>
+    
+    <style>
+        body { margin: 0; overflow: hidden; background-color: #000; }
+    </style>
+
+    <script>
+        // Log pour vérifier le chargement des assets
+        window.addEventListener('load', () => {
+            const assets = document.querySelectorAll('a-asset-item, audio');
+            assets.forEach(asset => {
+                asset.addEventListener('loaded', () => console.log('✅ Chargé :', asset.id));
+                asset.addEventListener('error', (e) => console.error('❌ Erreur sur :', asset.id, e));
+            });
+        });
+
+        /**
+         * COMPOSANT : drive-forward
+         * Gère le mouvement automatique du camion et du Camera Rig sur l'axe Z.
+         */
+        AFRAME.registerComponent('drive-forward', {
+            schema: {
+                speed: { type: 'number', default: 5 } // Vitesse en mètres par seconde
+            },
+            tick: function (time, timeDelta) {
+                // Conversion de la vitesse par rapport au temps écoulé (delta)
+                var distance = (this.data.speed * timeDelta) / 1000;
+                var position = this.el.getAttribute('position');
+                
+                // On avance sur l'axe Z négatif
+                position.z -= distance;
+                this.el.setAttribute('position', position);
+            }
+        });
+
+        /**
+         * COMPOSANT : radio-button
+         * Gère l'interaction avec le bouton de la radio dans la cabine.
+         */
+        AFRAME.registerComponent('radio-button', {
+            init: function () {
+                var el = this.el;
+                var isActive = false;
+
+                // Événement au clic (gâchette du contrôleur)
+                el.addEventListener('click', function () {
+                    if (!isActive) {
+                        el.setAttribute('material', 'color', '#00FF00'); // Vert quand actif
+                    } else {
+                        el.setAttribute('material', 'color', '#FF0000'); // Rouge quand éteint
+                    }
+                    isActive = !isActive;
+                });
+            }
+        });
+    </script>
+</head>
+<body>
+    <a-scene 
+        renderer="antialias: true; colorManagement: true; exposure: 1.2;"
+        cursor="rayOrigin: mouse"
+        raycaster="objects: .clickable">
+
+        <!-- CHARGEMENT DES ASSETS -->
+        <a-assets>
+            <!-- TES MODÈLES 3D LOCAUX -->
+            <a-asset-item id="route-env" src="./route.glb"></a-asset-item>
+            <a-asset-item id="truck-cabin" src="./truck_cabin.glb"></a-asset-item>
+        </a-assets>
+
+        <!-- ENVIRONNEMENT (ROUTE) -->
+        <a-entity gltf-model="#route-env" position="0 0 0"></a-entity>
+
+        <!-- LE CAMION ET LE CAMERA RIG (GROUPÉS POUR BOUGER ENSEMBLE) -->
+        <a-entity id="truck-container" drive-forward="speed: 8">
+            
+            <!-- MODÈLE DE LA CABINE DU CAMION -->
+            <a-entity gltf-model="#truck-cabin" position="0 0 0"></a-entity>
+
+            <!-- CAMERA RIG (Placé à l'intérieur de la cabine) -->
+            <!-- Ajuste la position pour être au niveau du siège (ex: x=0.5, y=1.5, z=0) -->
+            <a-entity id="rig" position="0.6 1.5 0">
+                <a-camera look-controls wasd-controls-enabled="false">
+                    <!-- Curseur visuel optionnel pour le test sans casque -->
+                    <a-entity cursor="fuse: false; rayOrigin: mouse;" position="0 0 -1"
+                              geometry="primitive: ring; radiusInner: 0.02; radiusOuter: 0.03"
+                              material="color: white; shader: flat"
+                              visible="false">
+                    </a-entity>
+                </a-camera>
+
+                <!-- CONTRÔLEURS QUEST 3 -->
+                <a-entity laser-controls="hand: left" raycaster="objects: .clickable; far: 2"></a-entity>
+                <a-entity laser-controls="hand: right" raycaster="objects: .clickable; far: 2"></a-entity>
+            </a-entity>
+
+            <!-- OBJET INTERACTIF : BOUTON RADIO -->
+            <!-- Ajuste la position pour qu'il soit sur le tableau de bord -->
+            <a-box class="clickable" 
+                   radio-button
+                   position="0.3 1.2 -0.5" 
+                   scale="0.1 0.1 0.05" 
+                   material="color: #FF0000"
+                   shadow>
+            </a-box>
+        </a-entity>
+
+        <!-- LUMIÈRES -->
+        <!-- Lumière ambiante pour déboucher les ombres -->
+        <a-light type="ambient" color="#BBB" intensity="0.6"></a-light>
+        <!-- Lumière directionnelle (Le Soleil) -->
+        <a-light type="directional" color="#FFF" intensity="0.8" position="-1 4 2" castShadow="true"></a-light>
+
+        <!-- CIEL -->
+        <a-sky color="#87CEEB"></a-sky>
+
+    </a-scene>
+</body>
+</html>
